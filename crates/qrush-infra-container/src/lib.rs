@@ -85,7 +85,9 @@ impl UprootContainer {
         }
         #[cfg(not(target_os = "android"))]
         {
-            let dir = bin.parent().ok_or_else(|| CoreError::Io("no bin dir".into()))?;
+            let dir = bin
+                .parent()
+                .ok_or_else(|| CoreError::Io("no bin dir".into()))?;
             std::fs::create_dir_all(dir).map_err(io)?;
             std::fs::write(&bin, UPROOT_BIN).map_err(io)?;
             #[cfg(unix)]
@@ -216,7 +218,10 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(c.binary_path()).unwrap().permissions().mode();
+            let mode = std::fs::metadata(c.binary_path())
+                .unwrap()
+                .permissions()
+                .mode();
             assert_eq!(mode & 0o111, 0o111, "binary must be executable");
         }
     }

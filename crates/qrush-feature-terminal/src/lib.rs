@@ -2,9 +2,9 @@
 //! on Android, the host shell on desktop). The bridge writes program output
 //! into the emulator; this view only forwards input and resize events.
 
-use nsh_base::{TerminalEvent, button, terminal};
 use nsh_core::prelude::*;
 use qrush_core::ports::PtyPort;
+use qrush_ui::controls::{TerminalEvent, button, terminal};
 
 use qrush_bridge::panel::Panel;
 use qrush_bridge::state::{Shared, TerminalLayout, WorkspaceCommand};

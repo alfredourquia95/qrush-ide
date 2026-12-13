@@ -37,7 +37,9 @@ impl SessionStore {
             );",
         )
         .map_err(store_err)?;
-        Ok(Self { conn: Mutex::new(conn) })
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
     }
 }
 
@@ -91,13 +93,17 @@ mod tests {
         let store = SessionStore::in_memory().unwrap();
         assert_eq!(store.get(session_keys::LAST_OPEN_FILE).unwrap(), None);
 
-        store.set(session_keys::LAST_OPEN_FILE, "src/main.rs").unwrap();
+        store
+            .set(session_keys::LAST_OPEN_FILE, "src/main.rs")
+            .unwrap();
         assert_eq!(
             store.get(session_keys::LAST_OPEN_FILE).unwrap(),
             Some("src/main.rs".to_string())
         );
 
-        store.set(session_keys::LAST_OPEN_FILE, "src/lib.rs").unwrap();
+        store
+            .set(session_keys::LAST_OPEN_FILE, "src/lib.rs")
+            .unwrap();
         assert_eq!(
             store.get(session_keys::LAST_OPEN_FILE).unwrap(),
             Some("src/lib.rs".to_string())

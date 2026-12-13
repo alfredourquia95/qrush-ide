@@ -1,7 +1,7 @@
 //! Run & Debug panel: the existing uProot spike and its live event log.
 
-use nsh_base::button;
 use nsh_core::prelude::*;
+use qrush_ui::controls::button;
 
 use qrush_bridge::panel::Panel;
 use qrush_bridge::state::Shared;

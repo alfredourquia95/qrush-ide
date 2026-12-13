@@ -1,8 +1,8 @@
 //! QRUSH IA design surface. The conversation is static sample data and no
 //! control claims to call a model, edit files or apply changes.
 
-use nsh_base::{button, input};
 use nsh_core::prelude::*;
+use qrush_ui::controls::{button, input};
 
 use qrush_bridge::panel::Panel;
 use qrush_bridge::state::Shared;

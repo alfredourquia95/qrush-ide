@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::rc::Rc;
 
 use nsh_base::dock::{
@@ -103,12 +104,25 @@ fn open_secondary_editor(state: &Shared, api: &DockAreaApi) {
     state.focus_panel(SharedString::from("editor:secondary"));
 }
 
-fn execute_command(state: &Shared, api: &DockAreaApi, command: WorkspaceCommand) {
+fn open_explorer(api: &DockAreaApi) {
+    api.add_panel(
+        PanelId::from("explorer:main"),
+        Some(DockPlacement::Left),
+        Some(px(208.0)),
+    );
+    api.select_panel(PanelId::from("explorer:main"));
+    api.set_dock_open(DockPlacement::Left, true);
+}
+
+fn execute_command(state: &Shared, api: &DockAreaApi, command: WorkspaceCommand, width: Points) {
     match command {
         WorkspaceCommand::OpenPanel(id) if id.as_str() == "editor:secondary" => {
             open_secondary_editor(state, api);
         }
         WorkspaceCommand::OpenPanel(id) => {
+            if id.as_str() != "editor:primary" {
+                state.focus_mode.set(false);
+            }
             if id.as_str() == "terminal:main" {
                 state.terminal_visible.set(true);
             } else if id.as_str() == "editor:primary" {
@@ -134,7 +148,20 @@ fn execute_command(state: &Shared, api: &DockAreaApi, command: WorkspaceCommand)
                 api.close_panel(id.clone().into());
             }
         }
+        WorkspaceCommand::ToggleSidebar => {
+            if state.focus_mode.get() {
+                state.focus_mode.set(false);
+                open_explorer(api);
+                state.focus_panel(SharedString::from("explorer:main"));
+            } else if state.activity_collapsed.get() || width < px(640.0) {
+                open_explorer(api);
+                state.focus_panel(SharedString::from("explorer:main"));
+            } else {
+                api.set_dock_open(DockPlacement::Left, false);
+            }
+        }
         WorkspaceCommand::SetTerminalLayout(layout) => {
+            state.focus_mode.set(false);
             state.terminal_visible.set(true);
             api.toggle_zoom(None);
             match layout {
@@ -192,12 +219,52 @@ pub fn workspace_dock(
     initial_layout: DockAreaLayout,
     preset_layout: PresetLayout,
 ) -> impl IntoElement {
-    let layout = signal(initial_layout);
+    let layout = signal(initial_layout.clone());
     let layout_revision = signal(0_u64);
+
     let area = component_ref::<DockArea>();
+    let focus_mode = state.focus_mode;
+    let docks_before_focus = Cell::new(None::<[bool; 3]>);
+
+    // Focus changes presentation only. The dock and every panel stay mounted,
+    // so editor state, terminal scrollback and the PTY survive mode changes.
+    effect(move || {
+        let focused = focus_mode.get();
+        let Some(api) = area.api::<DockAreaApi>() else {
+            return;
+        };
+        if focused {
+            if docks_before_focus.get().is_none() {
+                let current = api.layout();
+                docks_before_focus
+                    .set(Some([current.left, current.right, current.bottom].map(
+                        |dock| dock.as_ref().is_some_and(|dock| dock.open.unwrap_or(true)),
+                    )));
+            }
+            for placement in [
+                DockPlacement::Left,
+                DockPlacement::Right,
+                DockPlacement::Bottom,
+            ] {
+                api.set_dock_open(placement, false);
+            }
+        } else if let Some(saved) = docks_before_focus.take() {
+            for (placement, open) in [
+                DockPlacement::Left,
+                DockPlacement::Right,
+                DockPlacement::Bottom,
+            ]
+            .into_iter()
+            .zip(saved)
+            {
+                api.set_dock_open(placement, open);
+            }
+        }
+    });
+
     let command_state = state.clone();
     let command_area = area;
-    let command_layout = layout;
+    let command_layout = layout.clone();
     let command_revision = layout_revision;
     effect(move || {
         let commands = command_state.workspace_commands.get();
@@ -208,8 +275,10 @@ pub fn workspace_dock(
             return;
         };
         command_state.workspace_commands.set(Vec::new());
+        let width = window().width;
         for command in commands {
             if let WorkspaceCommand::ApplyPreset(preset) = command {
+                command_state.focus_mode.set(false);
                 command_layout.set(preset_layout(preset));
                 command_revision.update(|revision| *revision += 1);
                 command_state.split_editor.set(false);
@@ -221,7 +290,7 @@ pub fn workspace_dock(
                 });
                 command_state.focus_panel(SharedString::from("editor:primary"));
             } else {
-                execute_command(&command_state, &api, command);
+                execute_command(&command_state, &api, command, width);
             }
         }
     });
@@ -277,12 +346,14 @@ pub fn workspace_dock(
     let active_state = state.clone();
     let remove_state = state.clone();
     let zoom_state = state.clone();
+    let dock_state = state.clone();
+    let persist_state = state.clone();
     let terminal_visible = state.terminal_visible;
     let split_editor = state.split_editor;
     let glass_alpha = state.glass_alpha;
     let glass_blur = state.glass_blur;
 
-    view().flex_1().child(
+    view().flex_1().min_w(px(0.0)).min_h(px(0.0)).child(
         dock_area()
             .layout(move || {
                 layout_revision.get();
@@ -309,6 +380,8 @@ pub fn workspace_dock(
             })
             .content_class("bg-editor-bg")
             .dock_class("bg-glass")
+            .drawer_class("bg-glass")
+            .backdrop_class("bg-background/60")
             .handle_class("bg-border hover:bg-primary active:bg-primary")
             .handle_accessibility_label("Resize workspace panel")
             .render_tab(move |tab: &DockTab| {
@@ -374,8 +447,17 @@ pub fn workspace_dock(
                 let accepted = enforce_region_limit(next, &layout.get_untracked());
                 layout.set(accepted.clone());
                 layout_revision.update(|revision| *revision += 1);
-                if let Ok(json) = layout_to_json(&accepted) {
-                    let _ = Storage::set_item(WORKSPACE_STORAGE_KEY, json);
+                // Focus mode is a temporary view; do not overwrite the
+                // user's persisted workspace while its docks are hidden.
+                if !persist_state.focus_mode.get_untracked() {
+                    if let Ok(json) = layout_to_json(&accepted) {
+                        let _ = Storage::set_item(WORKSPACE_STORAGE_KEY, json);
+                    }
+                }
+            })
+            .on_dock_open_change(move |event: &DockAreaEvent| {
+                if let DockAreaEvent::DockOpenChange(DockPlacement::Left, open) = event {
+                    dock_state.activity_collapsed.set(!open);
                 }
             })
             .on_panel_active_change(move |event: &DockAreaEvent| {

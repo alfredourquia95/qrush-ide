@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use nsh_base::button;
+use crate::controls::button;
 use nsh_core::prelude::*;
 
 use crate::icons::icon;
@@ -299,6 +299,9 @@ mod tests {
     fn sticky_transform_passes_multi_char_input_through() {
         assert_eq!(sticky_transform("ab", StickyModifier::Ctrl), None);
         assert_eq!(sticky_transform("", StickyModifier::Ctrl), None);
-        assert_eq!(sticky_transform("ñ", StickyModifier::Ctrl).as_deref(), Some("ñ"));
+        assert_eq!(
+            sticky_transform("ñ", StickyModifier::Ctrl).as_deref(),
+            Some("ñ")
+        );
     }
 }

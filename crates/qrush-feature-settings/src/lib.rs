@@ -1,8 +1,8 @@
 //! Workspace settings: real local preferences and explicit placeholders
 //! for options that still require a runner or another backend.
 
-use nsh_base::button;
 use nsh_core::prelude::*;
+use qrush_ui::controls::button;
 
 use qrush_bridge::panel::Panel;
 use qrush_bridge::state::{Shared, TouchMode, WorkspaceCommand};

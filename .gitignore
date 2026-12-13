@@ -3,3 +3,4 @@ target/
 .jcode
 release.jks
 .qrush-keystore-credentials.txt
+.capture
