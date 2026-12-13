@@ -222,19 +222,21 @@ fn extract_archive(archive_path: &Path, target_dir: &Path) -> CoreResult<()> {
             )
         })?;
         if entry.header().entry_type() == tar::EntryType::Link {
-            let path = entry.path().map_err(|error| {
-                io_error("cannot read a hardlink path".to_string(), error)
-            })?.into_owned();
-            if let Some(target) = entry.link_name().map_err(|error| {
-                io_error("cannot read a hardlink target".to_string(), error)
-            })? {
+            let path = entry
+                .path()
+                .map_err(|error| io_error("cannot read a hardlink path".to_string(), error))?
+                .into_owned();
+            if let Some(target) = entry
+                .link_name()
+                .map_err(|error| io_error("cannot read a hardlink target".to_string(), error))?
+            {
                 hardlinks.push((path, target.into_owned()));
             }
             continue;
         }
-        let path = entry.path().map_err(|error| {
-            io_error("cannot read an entry path".to_string(), error)
-        })?;
+        let path = entry
+            .path()
+            .map_err(|error| io_error("cannot read an entry path".to_string(), error))?;
         let dest = target_dir.join(&path);
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent).map_err(|error| {
@@ -244,12 +246,9 @@ fn extract_archive(archive_path: &Path, target_dir: &Path) -> CoreResult<()> {
                 )
             })?;
         }
-        entry.unpack(&dest).map_err(|error| {
-            io_error(
-                format!("cannot unpack {}", dest.display()),
-                error,
-            )
-        })?;
+        entry
+            .unpack(&dest)
+            .map_err(|error| io_error(format!("cannot unpack {}", dest.display()), error))?;
     }
 
     for (path, target) in hardlinks {
@@ -257,7 +256,11 @@ fn extract_archive(archive_path: &Path, target_dir: &Path) -> CoreResult<()> {
         let src = target_dir.join(&target);
         std::fs::copy(&src, &dest).map_err(|error| {
             io_error(
-                format!("cannot materialize hardlink {} from {}", dest.display(), src.display()),
+                format!(
+                    "cannot materialize hardlink {} from {}",
+                    dest.display(),
+                    src.display()
+                ),
                 error,
             )
         })?;

@@ -24,30 +24,33 @@ impl PathMapper {
                 "roots must be absolute".to_string(),
             ));
         }
-        Ok(Self { host_root, guest_root })
+        Ok(Self {
+            host_root,
+            guest_root,
+        })
     }
 
     /// `/data/.../rootfs/home/u/proj/a.rs` -> `/home/u/proj/a.rs`
     pub fn to_guest(&self, host: &Path) -> CoreResult<PathBuf> {
-        let rel = host.strip_prefix(&self.host_root).map_err(|_| {
-            CoreError::PathNotMapped(host.display().to_string())
-        })?;
+        let rel = host
+            .strip_prefix(&self.host_root)
+            .map_err(|_| CoreError::PathNotMapped(host.display().to_string()))?;
         Ok(self.guest_root.join(rel))
     }
 
     /// `/home/u/proj/a.rs` -> `/data/.../rootfs/home/u/proj/a.rs`
     pub fn to_host(&self, guest: &Path) -> CoreResult<PathBuf> {
-        let rel = guest.strip_prefix(&self.guest_root).map_err(|_| {
-            CoreError::PathNotMapped(guest.display().to_string())
-        })?;
+        let rel = guest
+            .strip_prefix(&self.guest_root)
+            .map_err(|_| CoreError::PathNotMapped(guest.display().to_string()))?;
         Ok(self.host_root.join(rel))
     }
 
     /// `file://` URI (what LSP speaks) -> guest path.
     pub fn uri_to_guest(&self, uri: &str) -> CoreResult<PathBuf> {
-        let path = uri.strip_prefix("file://").ok_or_else(|| {
-            CoreError::PathNotMapped(uri.to_string())
-        })?;
+        let path = uri
+            .strip_prefix("file://")
+            .ok_or_else(|| CoreError::PathNotMapped(uri.to_string()))?;
         self.to_guest(Path::new(path))
     }
 

@@ -17,6 +17,28 @@ before finishing, verify every line in the running app."*
 
 ---
 
+## 0. Layout raíz y dock adaptativo (`crates/qrush-app/src/shell.rs` + `workspace.rs`)
+
+**Estado base**: `view().flex_1().flex_col()` con title bar fija (56px), activity bar izquierda, dock central y status bar fija inferior. Todo sobre `ambient_background` con orbs de `mesh_preset`.
+
+| Estado | Cambio | Tool / Token |
+|---|---|---|
+| Breakpoint móvil (< 640px) | Activity bar oculta; title bar omite presets y split; `DockArea` presenta un grupo central y docks laterales como cajones bajo 600px | `window().width` + `style_with(hidden)`; presentación compacta nativa de `DockArea` |
+| Breakpoint tableta (640–1024px) | Activity bar de iconos (48dp); panel lateral de 208dp que puede cerrarse para ceder espacio al editor | `window().width` + `activity_collapsed` |
+| Title bar adaptativa | Móvil: logo, panel lateral, foco, ejecutar (solo icono) y paleta. Presets, split y marca permanecen en la paleta; tablet: presets 48dp y split | `window().width` + `style_with`/`dynamic`; target mínimo 48dp |
+| Cajón móvil de Explorer | Panel lateral sobre el editor; cierre por backdrop o Escape; no desplaza ni reinicia el terminal | `DockArea` compacto + `on_dock_open_change` |
+| Breakpoint desktop (> 1024px) | Layout completo: activity bar 48dp, sidebar izquierda 208px, editor central, terminal derecha 320px | Tamaños fijos por `panel_placement` |
+| Modo foco / zen | Oculta activity bar, status bar y docks auxiliares sin desmontar el editor ni el terminal; title bar conserva su superficie glass | `style_with(hidden)` + `set_dock_open`; estado previo de docks guardado para restaurar |
+| Colapsar sidebar | El dock izquierdo se cierra; la activity bar permanece disponible; editor expande | `activity_collapsed` señal + `DockAreaApi::set_dock_open` |
+| Expandir sidebar | Vuelve al panel izquierdo; en móvil se abre como cajón | `activity_collapsed.set(false)` + `DockAreaApi::set_dock_open` |
+| Arrastre de divisoria | Layout se guarda en `Storage` en `on_layout_change`; feedback visual de handle | `on_layout_change` + `.handle_class(...)` |
+| Zoom terminal | Terminal ocupa todo el grupo; `terminal_layout` pasa a Full | `toggle_zoom` + `on_zoom_change` |
+| Aplicar preset 1/2/3 | Layout cambia instantáneamente; terminal visible si preset >= 2 | `preset_layout()` + `layout_revision` |
+| Abrir / cerrar panel | Panel aparece en su placement (izquierda/centro/derecha) con animación de opacidad inmediata | `api.add_panel` / `api.close_panel` |
+| Split editor | Segundo editor aparece a la derecha del primero; tab bar muestra ambos | `api.split_at` |
+
+---
+
 ## 1. Title bar (`crates/qrush-app/src/chrome.rs`)
 
 **Estado base**: barra fija de 56px, `sidebar()` con blur y alpha, borde inferior `border()`.

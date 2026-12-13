@@ -56,18 +56,43 @@ pub enum ToastKind {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum DomainEvent {
-    ContainerReady { distro: String },
+    ContainerReady {
+        distro: String,
+    },
     /// A PTY session was spawned on a background thread; the bridge
     /// records it on the engine so the view can write to it.
-    PtySessionStarted { session: SessionId },
-    PtyOutput { session: SessionId, bytes: Vec<u8> },
+    PtySessionStarted {
+        session: SessionId,
+    },
+    PtyOutput {
+        session: SessionId,
+        bytes: Vec<u8>,
+    },
     /// The shell process behind a PTY session ended (EOF or read error);
     /// the session id is no longer usable.
-    PtyExited { session: SessionId },
-    FsChanged { paths: Vec<PathBuf> },
-    GitStatusUpdated { repo: RepoId, entries: Vec<StatusEntry> },
-    LspDiagnostics { uri: String, diagnostics: Vec<Diagnostic> },
-    LspCompletion { request: RequestId, items: Vec<CompletionItem> },
-    BuildProgress { line: String },
-    ToastRequested { msg: String, kind: ToastKind },
+    PtyExited {
+        session: SessionId,
+    },
+    FsChanged {
+        paths: Vec<PathBuf>,
+    },
+    GitStatusUpdated {
+        repo: RepoId,
+        entries: Vec<StatusEntry>,
+    },
+    LspDiagnostics {
+        uri: String,
+        diagnostics: Vec<Diagnostic>,
+    },
+    LspCompletion {
+        request: RequestId,
+        items: Vec<CompletionItem>,
+    },
+    BuildProgress {
+        line: String,
+    },
+    ToastRequested {
+        msg: String,
+        kind: ToastKind,
+    },
 }

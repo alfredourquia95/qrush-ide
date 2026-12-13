@@ -7,7 +7,10 @@
 //! (`.disabled()`, `.selected()`, `.hover()`, …) while importing from the
 //! app's `ui` layer rather than from `nsh/base`.
 
-pub use nsh_base::{button, editor, input, tree, EditorClasses, SelectValue, TerminalEvent, TreeEntry, TreeItem, terminal};
+pub use nsh_base::{
+    EditorClasses, SelectValue, TerminalEvent, TreeEntry, TreeItem, button, editor, input,
+    terminal, tree,
+};
 use nsh_core::prelude::*;
 
 use super::tokens;
@@ -63,19 +66,19 @@ pub fn action_button(
         .border_color(|| tokens::border())
         .hover(|style| style.bg(|| tokens::accent()))
         .active(|style| style.bg(|| tokens::accent()).opacity(0.78))
-        .selected_style(|style| style.bg(|| tokens::accent()).border_color(|| tokens::primary()))
+        .selected_style(|style| {
+            style
+                .bg(|| tokens::accent())
+                .border_color(|| tokens::primary())
+        })
         .focus_visible(|style| style.outline(px(2.0)).outline_color(|| tokens::primary()))
-        .child(
-            text(label)
-                .text_sm()
-                .text_color(move || {
-                    if st() {
-                        tokens::foreground()
-                    } else {
-                        tokens::muted_foreground()
-                    }
-                }),
-        );
+        .child(text(label).text_sm().text_color(move || {
+            if st() {
+                tokens::foreground()
+            } else {
+                tokens::muted_foreground()
+            }
+        }));
 
     match variant {
         ButtonVariant::Primary => base.bg(|| tokens::accent()),
@@ -87,11 +90,14 @@ pub fn action_button(
 }
 
 /// Destructive action button: filled with the destructive color.
-pub fn destructive_button(
-    label: &'static str,
-    on_press: impl Fn() + 'static,
-) -> impl IntoElement {
-    action_button(label, on_press, ButtonVariant::Destructive, ButtonSize::Default, || false)
+pub fn destructive_button(label: &'static str, on_press: impl Fn() + 'static) -> impl IntoElement {
+    action_button(
+        label,
+        on_press,
+        ButtonVariant::Destructive,
+        ButtonSize::Default,
+        || false,
+    )
 }
 
 /// Text input: bordered, focus ring, disabled state.

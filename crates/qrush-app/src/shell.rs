@@ -69,6 +69,14 @@ fn register_shortcuts(state: &Shared) {
     on_key("shift+mod+s", move |_| {
         st.workspace_command(WorkspaceCommand::SwapEditors);
     });
+    let st = state.clone();
+    on_key("shift+mod+\\", move |_| {
+        st.focus_mode.set(!st.focus_mode.get());
+    });
+    let st = state.clone();
+    on_key("shift+mod+b", move |_| {
+        st.workspace_command(WorkspaceCommand::ToggleSidebar);
+    });
 }
 
 pub fn ide_shell(state: UiState, panels: Vec<Box<dyn Panel>>) -> impl IntoElement {
@@ -81,6 +89,8 @@ pub fn ide_shell(state: UiState, panels: Vec<Box<dyn Panel>>) -> impl IntoElemen
         .unwrap_or_else(default_layout);
     let presets: PresetLayout = Rc::new(preset_layout);
 
+    let focus_mode = state.focus_mode;
+
     view()
         .flex_1()
         .flex_col()
@@ -92,7 +102,19 @@ pub fn ide_shell(state: UiState, panels: Vec<Box<dyn Panel>>) -> impl IntoElemen
             view()
                 .flex_row()
                 .flex_1()
-                .child(slot(&panels, "activitybar", &state))
+                .min_h(px(0.0))
+                .child(
+                    view()
+                        .test_id("activity-bar-slot")
+                        .style_with(move |style| {
+                            if focus_mode.get() || window().width < px(640.0) {
+                                style.hidden()
+                            } else {
+                                style
+                            }
+                        })
+                        .child(slot(&panels, "activitybar", &state)),
+                )
                 .child(workspace_dock(
                     &state,
                     panels.clone(),
@@ -100,6 +122,17 @@ pub fn ide_shell(state: UiState, panels: Vec<Box<dyn Panel>>) -> impl IntoElemen
                     presets,
                 )),
         )
-        .child(slot(&panels, "statusbar", &state))
+        .child(
+            view()
+                .test_id("status-bar-slot")
+                .style_with(move |style| {
+                    if focus_mode.get() {
+                        style.hidden()
+                    } else {
+                        style
+                    }
+                })
+                .child(slot(&panels, "statusbar", &state)),
+        )
         .child(slot(&panels, "palette", &state))
 }

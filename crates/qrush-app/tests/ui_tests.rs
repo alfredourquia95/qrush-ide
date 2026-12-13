@@ -49,7 +49,7 @@ fn ActivityBarCmp() -> impl IntoElement {
 #[test]
 fn activity_bar_renders() {
     let config = EngineConfig::new(nsh_testing::windowed_root::<ActivityBarCmp>());
-    let mut app = Headless::start(config).expect("the engine starts");
+    let app = Headless::start(config).expect("the engine starts");
     // The activity bar has no visible text (icon-only buttons); proving it
     // mounts without panic is the assertion here.
     drop(app);
@@ -180,4 +180,45 @@ fn editor_renders() {
     let config = EngineConfig::new(nsh_testing::windowed_root::<EditorCmp>());
     let mut app = Headless::start(config).expect("the engine starts");
     app.wait_for("QRUSH WORKSPACE").unwrap();
+}
+
+// --- Responsive shell and focus mode ---
+fn start_shell(width: f32) -> Headless {
+    Headless::start(EngineConfig {
+        viewport: Size::new(px(width), px(800.0)),
+        ..EngineConfig::new(nsh_testing::windowed_root::<qrush_app::App>())
+    })
+    .expect("the engine starts")
+}
+
+#[test]
+fn narrow_shell_hides_activity_bar_and_opens_explorer_on_demand() {
+    let mut app = start_shell(390.0);
+    assert!(!app.screen().matches("id:workspace-preset-1").unwrap());
+    assert!(!app.screen().matches("id:activity-bar-slot").unwrap());
+    assert!(!app.screen().matches("EXPLORER").unwrap());
+    app.press("id:Toggle sidebar").unwrap();
+    app.wait_for("EXPLORER").unwrap();
+    app.press("Cargo.toml").unwrap();
+    app.wait_for("toml").unwrap();
+    app.set_viewport(Size::new(px(1200.0), px(800.0))).unwrap();
+    app.wait_for("EXPLORER").unwrap();
+}
+
+#[test]
+fn desktop_sidebar_and_focus_mode_preserve_the_workspace() {
+    let mut app = start_shell(1200.0);
+    app.wait_for("EXPLORER").unwrap();
+    app.press("id:Toggle sidebar").unwrap();
+    app.wait_for_gone("EXPLORER", std::time::Duration::from_secs(1))
+        .unwrap();
+    app.press("id:Toggle sidebar").unwrap();
+    app.wait_for("EXPLORER").unwrap();
+    app.press("id:Toggle focus mode").unwrap();
+    app.wait_for_gone("EXPLORER", std::time::Duration::from_secs(1))
+        .unwrap();
+    app.wait_for_gone("id:status-bar-slot", std::time::Duration::from_secs(1))
+        .unwrap();
+    app.press("id:Toggle focus mode").unwrap();
+    app.wait_for("EXPLORER").unwrap();
 }

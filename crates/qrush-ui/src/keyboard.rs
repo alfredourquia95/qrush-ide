@@ -299,6 +299,9 @@ mod tests {
     fn sticky_transform_passes_multi_char_input_through() {
         assert_eq!(sticky_transform("ab", StickyModifier::Ctrl), None);
         assert_eq!(sticky_transform("", StickyModifier::Ctrl), None);
-        assert_eq!(sticky_transform("ñ", StickyModifier::Ctrl).as_deref(), Some("ñ"));
+        assert_eq!(
+            sticky_transform("ñ", StickyModifier::Ctrl).as_deref(),
+            Some("ñ")
+        );
     }
 }

@@ -55,6 +55,7 @@ pub enum WorkspaceCommand {
     ApplyPreset(u8),
     SetTerminalLayout(TerminalLayout),
     ToggleSplitEditor,
+    ToggleSidebar,
     SwapEditors,
     CloseSecondaryEditor,
 }
@@ -76,6 +77,10 @@ pub struct UiState {
     pub glass_alpha: Signal<f32>,
     pub mesh_preset: Signal<MeshPreset>,
     pub touch_mode: Signal<TouchMode>,
+    /// Whether the left workspace dock is collapsed; the activity bar stays.
+    pub activity_collapsed: Signal<bool>,
+    /// Whether focus/zen mode is active (hides auxiliary docks and chrome).
+    pub focus_mode: Signal<bool>,
     /// Which activity-bar section the sidebar shows.
     pub activity: Signal<Activity>,
     pub terminal_visible: Signal<bool>,
@@ -126,6 +131,8 @@ impl UiState {
             glass_alpha: signal(0.42),
             mesh_preset: signal(MeshPreset::Bruma),
             touch_mode: signal(TouchMode::Auto),
+            activity_collapsed: signal(false),
+            focus_mode: signal(false),
             activity: signal(Activity::Explorer),
             terminal_visible: signal(true),
             palette_open: signal(false),

@@ -68,8 +68,12 @@ pub trait LspPort: Send + Sync {
     async fn start(&self, root: &Path) -> CoreResult<()>;
     async fn open_document(&self, uri: &str, text: &str) -> CoreResult<()>;
     async fn change_document(&self, uri: &str, text: &str) -> CoreResult<()>;
-    async fn completion(&self, uri: &str, line: u32, column: u32)
-        -> CoreResult<Vec<CompletionItem>>;
+    async fn completion(
+        &self,
+        uri: &str,
+        line: u32,
+        column: u32,
+    ) -> CoreResult<Vec<CompletionItem>>;
     async fn diagnostics(&self, uri: &str) -> CoreResult<Vec<Diagnostic>>;
 }
 

@@ -3,7 +3,7 @@ use nsh_core::prelude::*;
 use qrush_bridge::state::{MeshPreset, Shared, WorkspaceCommand};
 use qrush_ui::chrome::icon_button;
 use qrush_ui::controls::button;
-use qrush_ui::icons::{COMMAND, GIT_BRANCH, PLAY, icon};
+use qrush_ui::icons::{COMMAND, GIT_BRANCH, MAXIMIZE, PANEL_LEFT, PLAY, icon};
 use qrush_ui::tokens;
 
 fn preset_button(state: &Shared, preset: u8) -> impl IntoElement {
@@ -33,7 +33,11 @@ fn preset_button(state: &Shared, preset: u8) -> impl IntoElement {
 fn title_bar_surface(state: &Shared, blur: f32) -> impl IntoElement {
     let st_split = state.clone();
     let st_run = state.clone();
+    let st_sidebar = state.clone();
     let pty_session = state.pty_session;
+    let st_focus = state.clone();
+    let focus_mode = state.focus_mode;
+    let activity_collapsed = state.activity_collapsed;
     let alpha = state.glass_alpha;
 
     view()
@@ -53,12 +57,14 @@ fn title_bar_surface(state: &Shared, blur: f32) -> impl IntoElement {
                 .gap_2()
                 .px_2()
                 .child(icon(COMMAND, 18.0).text_color(|| tokens::primary()))
-                .child(
-                    text("QRUSH IDE")
-                        .text_sm()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(|| tokens::foreground()),
-                )
+                .child(dynamic(|| {
+                    (window().width >= px(640.0)).then(|| {
+                        text("QRUSH IDE")
+                            .text_sm()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(|| tokens::foreground())
+                    })
+                }))
                 .child(dynamic(|| {
                     (window().width >= px(820.0)).then(|| {
                         text("RUST-NATIVE WORKSPACE")
@@ -82,23 +88,50 @@ fn title_bar_surface(state: &Shared, blur: f32) -> impl IntoElement {
                     )
             })
         }))
-        .child(view().flex_1())
-        .child(preset_button(state, 1))
-        .child(preset_button(state, 2))
-        .child(preset_button(state, 3))
-        .child(
-            button()
-                .on_press(move || {
-                    st_split.workspace_command(WorkspaceCommand::ToggleSplitEditor);
+        .child(view().flex_1().min_w(px(0.0)))
+        .child(dynamic({
+            let state = state.clone();
+            move || {
+                (window().width >= px(640.0)).then(|| {
+                    view()
+                        .flex_row()
+                        .gap_1()
+                        .child(preset_button(&state, 1))
+                        .child(preset_button(&state, 2))
+                        .child(preset_button(&state, 3))
+                        .child({
+                            let st = st_split.clone();
+                            button()
+                                .on_press(move || {
+                                    st.workspace_command(WorkspaceCommand::ToggleSplitEditor);
+                                })
+                                .accessibility_label("Toggle split editor")
+                                .test_id("toggle-split-editor")
+                                .h(px(48.0))
+                                .px_3()
+                                .rounded_md()
+                                .bg(|| tokens::accent())
+                                .child(text("Split").text_xs().text_color(|| tokens::foreground()))
+                        })
                 })
-                .accessibility_label("Toggle split editor")
-                .test_id("toggle-split-editor")
-                .h(px(48.0))
-                .px_3()
-                .rounded_md()
-                .bg(|| tokens::accent())
-                .child(text("Split").text_xs().text_color(|| tokens::foreground())),
-        )
+            }
+        }))
+        .child(icon_button(
+            PANEL_LEFT,
+            "Toggle sidebar",
+            move || !activity_collapsed.get(),
+            move || {
+                st_sidebar.workspace_command(WorkspaceCommand::ToggleSidebar);
+            },
+        ))
+        .child(icon_button(
+            MAXIMIZE,
+            "Toggle focus mode",
+            move || focus_mode.get(),
+            move || {
+                st_focus.focus_mode.set(!st_focus.focus_mode.get());
+            },
+        ))
         .child(
             button()
                 .on_press(move || st_run.run_project())

@@ -1,8 +1,8 @@
 //! Explorer panel: the real project `Tree`; search, Git and debug are
 //! separate panels so each can move independently in the workspace.
 
-use qrush_ui::controls::{tree, SelectValue, TreeEntry, TreeItem};
 use nsh_core::prelude::*;
+use qrush_ui::controls::{SelectValue, TreeEntry, TreeItem, tree};
 
 use qrush_bridge::demo::FileNode;
 use qrush_bridge::panel::Panel;
